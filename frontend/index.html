@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topbar" hidden>
+    <div class="brand">📚 Library</div>
+    <div class="who">
+      <span id="who-email"></span>
+      <span id="who-role" class="badge"></span>
+      <button class="btn small ghost" data-action="logout">Выйти</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="auth-view" class="card narrow" hidden>
+      <div class="tabs" id="auth-tabs">
+        <button class="tab active" data-action="auth-tab" data-tab="login">Вход</button>
+        <button class="tab" data-action="auth-tab" data-tab="register">Регистрация</button>
+      </div>
+
+      <form id="login-form" class="stack">
+        <label>Email <input name="email" type="email" required autocomplete="username"></label>
+        <label>Пароль <input name="password" type="password" required autocomplete="current-password"></label>
+        <button class="btn" type="submit">Войти</button>
+      </form>
+
+      <form id="register-form" class="stack" hidden>
+        <label>Имя <input name="full_name" required minlength="2" maxlength="100"></label>
+        <label>Email <input name="email" type="email" required autocomplete="username"></label>
+        <label>Пароль <input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+          <small>Минимум 8 символов, буквы и цифры</small></label>
+        <button class="btn" type="submit">Создать аккаунт</button>
+      </form>
+    </section>
+
+    <section id="app-view" hidden>
+      <nav id="tabs" class="tabs"></nav>
+      <div id="content"></div>
+    </section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
