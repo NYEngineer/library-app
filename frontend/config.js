@@ -1,5 +1,7 @@
-// Адрес бэкенда.
-//  ""  — фронтенд открыт с того же сервера, что и API (вариант по умолчанию, /app/).
-//  Если фронтенд размещён отдельно (Netlify, Render Static и т.п.), укажите адрес API, например:
-//  API_URL: "https://library-api.onrender.com"
-window.APP_CONFIG = { API_URL: "" };
+// Адрес бэкенда: "" — фронтенд и API на одном сервере (по умолчанию).
+// Если фронтенд размещён отдельно, укажите адрес API, например "https://library-api.onrender.com"
+window.APP_CONFIG = {
+  API_URL: "",
+  // Брендинг — меняется здесь, код трогать не нужно
+  BRAND: { name: "Library", tag: "", accent: "#d9c3a0" },
+};

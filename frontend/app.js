@@ -81,7 +81,7 @@
     const role = $("#who-role");
     role.textContent = isAdmin() ? "администратор" : "читатель";
     role.className = "badge" + (isAdmin() ? " admin" : "");
-    state.tab = "catalog";
+    state.tab = isAdmin() ? "dashboard" : "catalog";
     renderTabs();
     await show();
   }
@@ -97,7 +97,7 @@
   function tabsFor() {
     const base = [["catalog", "Каталог"], ["loans", isAdmin() ? "Все выдачи" : "Мои выдачи"],
                   ["reservations", isAdmin() ? "Все брони" : "Мои брони"]];
-    return isAdmin() ? [...base, ["members", "Читатели"], ["users", "Пользователи"]]
+    return isAdmin() ? [["dashboard", "Дашборд"], ...base, ["members", "Читатели"], ["users", "Пользователи"]]
                      : [...base, ["profile", "Профиль"]];
   }
 
@@ -106,7 +106,7 @@
       `<button class="tab ${id === state.tab ? "active" : ""}" data-action="tab" data-tab="${id}">${label}</button>`).join("");
   }
 
-  const views = { catalog: viewCatalog, loans: viewLoans, reservations: viewReservations,
+  const views = { dashboard: viewDashboard, catalog: viewCatalog, loans: viewLoans, reservations: viewReservations,
                   profile: viewProfile, members: viewMembers, users: viewUsers };
 
   async function show() {
@@ -121,6 +121,19 @@
         rows.map((r) => `<tr class="${rowClass(r)}">${r.cells.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") +
         "</tbody></table></div>"
       : '<p class="muted">Пока ничего нет.</p>';
+
+  // ---------- дашборд администратора ----------
+  async function viewDashboard() {
+    const s = await api("/stats");
+    const max = Math.max(1, ...s.loans_by_day.map((d) => d.count));
+    const tiles = [["Книг в каталоге", s.books], ["Свободно экз.", `${s.copies_available}/${s.copies_total}`], ["Читателей", s.members],
+                   ["На руках", s.active_loans], ["Просрочено", s.overdue], ["Штрафы, тг", s.unpaid_fines]];
+    $("#content").innerHTML = '<div class="tiles">' + tiles.map(([l, v]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join("") + "</div>" +
+      '<div class="card"><h2>Выдачи за 14 дней</h2><div class="chart-wrap"><div class="chart">' +
+      s.loans_by_day.map((d, i) => `<div class="bar" style="--h:${(d.count / max) * 100}%;animation-delay:${i * 40}ms"><em>${d.count || ""}</em><small class="muted">${d.date.slice(5)}</small></div>`).join("") +
+      '</div></div></div><div class="card"><h2>Топ книг</h2>' +
+      (s.top_books.length ? s.top_books.map((t, i) => `<div class="top"><span>${i + 1}. ${esc(t.title)}</span><b>${t.loans}</b></div>`).join("") : '<p class="muted">Выдач пока нет.</p>') + "</div>";
+  }
 
   // ---------- каталог ----------
   async function viewCatalog() {
@@ -150,8 +163,12 @@
         actions = `<button class="btn small ghost" data-action="copies" data-id="${b.id}" data-total="${b.total_copies}">Копии</button>
                    <button class="btn small danger" data-action="del-book" data-id="${b.id}">Удалить</button>`;
       }
-      return { cells: [esc(b.title), esc(b.author), esc(b.isbn),
-                       `${b.available_copies} / ${b.total_copies}`, `<div class="row-actions">${actions}</div>`] };
+      const COVERS = [["#24443c","#0d1b18"], ["#6a2a3a","#26101a"], ["#243558","#0c1326"], ["#7a5230","#2b1c0e"], ["#41396a","#17142c"], ["#2f5360","#0e1e24"], ["#5f5a3a","#211f12"], ["#573650","#1d111b"]];
+      const hue = [...b.title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);   // цвет обложки из названия
+      const [c1, c2] = COVERS[hue % COVERS.length];
+      return `<article class="book" style="--c1:${c1};--c2:${c2}"><div class="cover"><b>${esc(b.title)}</b><i>${esc(b.author)}</i></div>
+        <div class="info"><span class="copies ${b.available_copies ? "" : "none"}">${b.available_copies}/${b.total_copies} <small>свободно</small></span>
+        <div class="row-actions">${actions}</div></div></article>`;
     });
 
     const adminForm = isAdmin() ? `
@@ -169,7 +186,7 @@
         <label>Поиск по названию <input id="f-search" value="${esc(search)}"></label>
         <label style="flex:0;flex-direction:row;align-items:center;gap:6px"><input id="f-avail" type="checkbox" ${onlyAvail ? "checked" : ""}> только доступные</label>
         <button class="btn ghost" data-action="search">Найти</button>
-      </div>` + table(["Название", "Автор", "ISBN", "Свободно", ""], rows) + "</div>";
+      </div>` + (rows.length ? '<div class="grid">' + rows.join("") + "</div>" : '<p class="muted">Ничего не найдено.</p>') + "</div>";
   }
 
   // ---------- справочники для таблиц ----------

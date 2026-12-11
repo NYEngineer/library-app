@@ -202,3 +202,20 @@ def test_integrity_rules_still_apply():
     assert c.delete(f"/books/{book['id']}", headers=admin).status_code == 409
     assert c.delete(f"/members/{m}", headers=admin).status_code == 409        # привязан к аккаунту / есть выдачи
     assert c.get("/books/999", headers=admin).status_code == 404
+
+
+# ---------- статистика (дашборд администратора) ----------
+def test_stats_admin_only_and_counts():
+    admin = _admin()
+    user = _user()
+    assert c.get("/stats", headers=user).status_code == 403          # читателю нельзя
+    assert c.get("/stats").status_code == 401                        # без токена нельзя
+
+    book = _book(admin, copies=2)
+    c.post("/loans", json={"member_id": _member_id(user), "book_id": book["id"]}, headers=user)
+
+    s = c.get("/stats", headers=admin).json()
+    assert s["books"] == 1 and s["copies_total"] == 2 and s["copies_available"] == 1
+    assert s["active_loans"] == 1 and s["overdue"] == 0
+    assert len(s["loans_by_day"]) == 14 and s["loans_by_day"][-1]["count"] == 1
+    assert s["top_books"][0] == {"title": "Clean Code", "loans": 1}

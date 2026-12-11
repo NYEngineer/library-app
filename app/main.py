@@ -13,7 +13,7 @@ from app.db import SessionLocal
 from app.exceptions import (
     BusinessRuleError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError,
 )
-from app.routers import auth, books, loans, members, reservations, users
+from app.routers import auth, books, loans, members, reservations, stats, users
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
@@ -41,7 +41,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Library Management API", version="4.0.0", lifespan=lifespan,
+app = FastAPI(title="Library Management API", version="5.0.0", lifespan=lifespan,
               description="Fullstack: FastAPI + PostgreSQL + SQLAlchemy + Alembic + JWT, фронтенд на /app")
 
 if CORS_ORIGINS:
@@ -55,6 +55,7 @@ app.include_router(books.router)
 app.include_router(members.router)
 app.include_router(loans.router)
 app.include_router(reservations.router)
+app.include_router(stats.router)
 
 
 def _error(status_code: int, error: str, detail: str, headers: dict | None = None) -> JSONResponse:
